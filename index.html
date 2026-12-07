@@ -62,12 +62,25 @@ button.ghost{background:none;border-color:transparent;color:var(--mute);padding-
 .row{display:flex;gap:8px;flex-wrap:wrap;align-items:center}.row .big{flex:1;margin:8px 0}
 .dose{display:flex;gap:12px;align-items:center;color:#ff8a9a;margin:14px 0 4px}.dose input{flex:1;accent-color:var(--red)}.dose b{width:44px;text-align:right}
 .sum{padding-left:20px;margin:8px 0 14px}.sum li{margin-bottom:8px;color:var(--soft)}.sum span{display:block;color:var(--mute);font-size:12px}
-#inj{position:fixed;left:max(2vw,16px);top:44px;z-index:5;display:grid;grid-template-columns:auto 1fr;gap:6px 12px;align-items:center;font-size:12px}
-#inj .lbl{color:var(--dim);letter-spacing:.12em;font-size:11px}#inj span:not(.lbl){display:flex;gap:6px;flex-wrap:wrap}
-#inj button{min-height:30px;padding:4px 10px;font-size:12px;text-align:center;color:var(--mute)}#inj button.on{border-color:var(--cy);color:#fff;box-shadow:inset 0 -2px 0 var(--cy)}
-#inj button:disabled{opacity:.5}
+#inj{position:fixed;left:max(2vw,16px);top:46px;z-index:5;display:flex;gap:14px;align-items:center;font-size:13px}
+#inj label{display:flex;gap:8px;align-items:center}
+#inj .lbl{color:var(--dim);letter-spacing:.12em;font-size:11px}
+#inj select{font:inherit;color:#fff;background:rgba(10,20,80,.55) url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='10' height='6'%3E%3Cpath d='M0 0l5 6 5-6z' fill='%2333ccff'/%3E%3C/svg%3E") no-repeat right 10px center;
+ border:1px solid var(--cy);padding:6px 30px 6px 10px;min-height:34px;appearance:none;-webkit-appearance:none;border-radius:0;cursor:pointer;box-shadow:inset 0 -2px 0 var(--cy)}
+#inj select:disabled{opacity:.45;cursor:default}#inj option{background:#000022;color:#fff}
 body.nogl #panel{width:100%}
-@media (max-width:760px){#panel{top:auto;height:56vh;width:100%;border-left:0;border-top:1px solid var(--line);background:rgba(0,0,22,.93);padding-top:22px}#hud{bottom:calc(56vh + 12px)}}
+@media (max-width:760px){
+ #top{top:10px;left:14px;font-size:13px}#top span,#fs{display:none}
+ #inj{top:38px;left:14px;right:14px;gap:10px}#inj label{flex:1;gap:6px}#inj select{flex:1;width:100%;font-size:16px;min-height:38px}
+ #panel{top:auto;height:47dvh;width:100%;padding:22px 18px calc(18px + env(safe-area-inset-bottom));border-top:1px solid var(--line);
+  background:linear-gradient(180deg,rgba(0,0,22,.82),rgba(0,0,22,.95) 40px);backdrop-filter:blur(6px);-webkit-overflow-scrolling:touch}
+ #panel::before{content:"";position:sticky;top:-14px;display:block;width:42px;height:3px;margin:-12px auto 12px;background:var(--line);border-radius:2px}
+ #panel h1{font-size:34px}#panel h2{font-size:19px;margin-bottom:8px}#panel p{font-size:13px;margin-bottom:10px}.lede{font-size:15px}
+ button{padding:10px 12px;min-height:42px;font-size:14px}.opts,.drugs{gap:6px;margin:8px 0}.drugs span{font-size:11px}
+ #hud{left:14px;right:14px;top:84px;bottom:auto;font-size:11px;display:flex;gap:6px;align-items:center;min-width:0;width:auto}#hud .lbl{font-size:10px}#hud .lbl:not(:first-child){margin-left:8px}#hud>span:nth-child(2){flex:1}
+ .t3{font-size:10px;padding:2px}.t3 i{display:none}
+ #call .box{max-width:min(240px,58vw);font-size:12px;padding:8px 10px}
+}
 </style>
 </head>
 <body>
@@ -1103,6 +1116,7 @@ function tubePts(cb, curve, n, r, col, size, region, path = -1, jitter = .25) {
 }
 const cr = pts => new T3.CatmullRomCurve3(pts, false, 'centripetal');
 
+const LAT = [];
 function lattice(S, sc = 1, y0 = 0) {
   const lp = [], St = 4;
   for (let x = -60; x <= 60; x += St) { lp.push(x, -14, -22, x, 34, -22); lp.push(x, -14, -22, x, -14, 14); }
@@ -1110,7 +1124,7 @@ function lattice(S, sc = 1, y0 = 0) {
   for (let z = -22; z <= 14; z += St) lp.push(-60, -14, z, 60, -14, z);
   const lg = new T3.BufferGeometry(); lg.setAttribute('position', new T3.Float32BufferAttribute(lp, 3));
   const g = new T3.LineSegments(lg, new T3.LineBasicMaterial({color: 0xff1a3c, transparent: true, opacity: .19}));
-  g.rotation.set(.12, -.42, .06); g.scale.setScalar(sc); g.position.y = y0; S.add(g); return g;
+  g.rotation.set(.12, -.42, .06); g.scale.setScalar(sc); g.position.y = y0; S.add(g); LAT.push(g.material); return g;
 }
 function stars(S, seed = 5) {
   const rnd = mk(seed), sp = [];
@@ -1157,7 +1171,7 @@ function teardrop(parent, color, r = .6, n = 8) {
 }
 
 /* ---------- scenes ---------- */
-const SC = {}; let cur = null, W = 1, H = 1, panelW = 0;
+const SC = {}; let cur = null, W = 1, H = 1, panelW = 0, panelH = 0, topH = 0; const FH = () => Math.max(120, H - panelH - topH);
 function scene(name) { const S = new T3.Scene(); const s = {name, S, cam: new T3.PerspectiveCamera(36, 1, .1, 500), look: v3(), tags: [], tick() {}, frame() {}}; SC[name] = s; return s; }
 const TW = [];
 const tween = (d, fn) => new Promise(res => { if (d <= 1 || reduce) { fn(1); res(); return; } TW.push({t0: performance.now(), d, fn, res}); });
@@ -1168,7 +1182,7 @@ function mountTags(s) { tagBox.innerHTML = ''; for (const t of s.tags) { const e
 function placeTags() {
   if (!cur) return;
   for (const t of cur.tags) { if (!t.e) continue; t.at(W3); W3.project(cur.cam);
-    const x = (W3.x + 1) / 2 * W, y = (1 - W3.y) / 2 * H, v = W3.z < 1 && !t.hide && x < W - panelW - 20;
+    const x = (W3.x + 1) / 2 * W, y = (1 - W3.y) / 2 * H, v = W3.z < 1 && !t.hide && x < W - panelW - 20 && y < H - panelH - 6 && y > topH;
     t.e.style.visibility = v ? '' : 'hidden'; t.e.style.transform = `translate(${x.toFixed(0)}px,${y.toFixed(0)}px) translate(${t.left ? '-100%' : '0'},-50%)`; t.e.classList.toggle('lit', !!t.lit); }
 }
 
@@ -1438,7 +1452,7 @@ const BD = scene('body'); BD.cell = .62;
 
   BD.frame = () => {
     /* fit the whole body (about 34 tall, 15 wide with the arms) into the space left of the panel */
-    const free = Math.max(.35, 1 - panelW / W), t = Math.tan(BD.cam.fov * PI / 360), asp = W / H;
+    const free = Math.max(.35, 1 - panelW / W), t = Math.tan(BD.cam.fov * PI / 360), asp = W / FH();
     const d = Math.max(35 / (2 * t), 21 / (2 * t * asp * free)) * 1.02, sx = d * t * asp * (1 - free);
     return {pos: V(sx, -1.2, d), look: V(sx, -1.3, 0)};
   };
@@ -1520,7 +1534,7 @@ const AX = scene('axon'); AX.cell = .72;
     lv.forEach((v, i) => { v.a += .003 * Math.sin(t * .0004 + v.ph); lp.set([v.x + Math.sin(t * .0007 + v.ph) * .3, Math.sin(v.a) * v.r, Math.cos(v.a) * v.r], i * 3); }); lg.attributes.position.needsUpdate = true;
     bursts.step();
   };
-  AX.frame = () => { const free = Math.max(.35, 1 - panelW / W), t = Math.tan(AX.cam.fov * PI / 360), asp = W / H;
+  AX.frame = () => { const free = Math.max(.35, 1 - panelW / W), t = Math.tan(AX.cam.fov * PI / 360), asp = W / FH();
     const d = Math.max(12 / (2 * t), 28 / (2 * t * asp * free)), sx = d * t * asp * (1 - free);
     return {pos: V(sx, 1.5, d), look: V(sx, -.3, 0)}; };
   const Lb = (html, at, cls = '') => { const t = {html, at: o => o.copy(at).applyMatrix4(rig.matrixWorld), cls}; AX.tags.push(t); return t; };
@@ -1531,7 +1545,7 @@ const AX = scene('axon'); AX.cell = .72;
    CLOSE-UPS for the other four drugs. Each scene has setDose(0..1) and fire() -> a result for the panel.
    ===================================================================== */
 const sleep = ms => new Promise(r => setTimeout(r, ms));
-const fitCam = (s, w, h, y = 0) => () => { const free = Math.max(.35, 1 - panelW / W), t = Math.tan(s.cam.fov * PI / 360), asp = W / H;
+const fitCam = (s, w, h, y = 0) => () => { const free = Math.max(.35, 1 - panelW / W), t = Math.tan(s.cam.fov * PI / 360), asp = W / FH();
   const d = Math.max(h / (2 * t), w / (2 * t * asp * free)), sx = d * t * asp * (1 - free); return {pos: V(sx, y + 1, d), look: V(sx, y, 0)}; };
 const labeler = (s, rig) => (html, at, cls = '') => { const t = {html, at: o => o.copy(at).applyMatrix4(rig.matrixWorld), cls}; s.tags.push(t); return t; };
 /* clusters of dots whose colour can change (enzymes, receptors, vesicles, neurons) */
@@ -1725,8 +1739,8 @@ function placeCall() {
   if (!callAt || cur !== BD) { call.classList.remove('show'); return; }
   W3.copy(callAt()).applyMatrix4(BD.rig.matrixWorld).project(BD.cam);
   const ax = (W3.x + 1) / 2 * W, ay = (1 - W3.y) / 2 * H, room = W - panelW, bw = callBox.offsetWidth, bh = callBox.offsetHeight;
-  let bx = ax < room * .55 ? ax + 190 : ax - 150 - bw; bx = Math.max(16, Math.min(room - bw - 16, bx));
-  const by = Math.max(150, Math.min(H - bh - 130, ay - bh / 2));
+  const gap = W < 760 ? 40 : 1; let bx = ax < room * .55 ? ax + (gap > 1 ? gap : 190) : ax - (gap > 1 ? gap : 150) - bw; bx = Math.max(16, Math.min(room - bw - 16, bx));
+  const by = panelH ? Math.max(topH + 6, Math.min(H - panelH - bh - 8, ay - bh / 2)) : Math.max(150, Math.min(H - bh - 130, ay - bh / 2));
   callBox.style.transform = `translate(${bx.toFixed(0)}px,${by.toFixed(0)}px)`;
   const ex = bx > ax ? bx : bx + bw, ey = Math.max(by + 10, Math.min(by + bh - 10, ay));
   callLine.setAttribute('x1', ax.toFixed(0)); callLine.setAttribute('y1', ay.toFixed(0)); callLine.setAttribute('x2', ex.toFixed(0)); callLine.setAttribute('y2', ey.toFixed(0));
@@ -1734,8 +1748,8 @@ function placeCall() {
 }
 
 /* ---------- loop ---------- */
-function resize() { W = innerWidth; H = innerHeight; R.setSize(W, H, false); comp.setSize(W, H); { const pr = R.getPixelRatio(), k = Math.max(.8, Math.min(1.3, Math.min(W, H) / 900)); U.uRes.value.set(W * pr, H * pr); const ck = cur && cur.cell || 1; U.uCell.value.set(Math.max(3, 6 * k * pr * ck), Math.max(5, 10 * k * pr * ck)); } DOT.uniforms.uPx.value = R.getPixelRatio() * Math.max(.8, Math.min(1.4, H / 900));
-  for (const s of Object.values(SC)) { s.cam.aspect = W / H; s.cam.updateProjectionMatrix(); } if (cur) { const f = cur.frame(); cur.cam.position.copy(f.pos); cur.look.copy(f.look); } }
+function resize() { W = innerWidth; H = innerHeight; LAT.forEach(m => { m.opacity = W < 760 ? .09 : .19; }); R.setSize(W, H, false); comp.setSize(W, H); { const pr = R.getPixelRatio(), k = Math.max(.8, Math.min(1.3, Math.min(W, H) / 900)); U.uRes.value.set(W * pr, H * pr); const ck = cur && cur.cell || 1; U.uCell.value.set(Math.max(3, 6 * k * pr * ck), Math.max(5, 10 * k * pr * ck)); } DOT.uniforms.uPx.value = R.getPixelRatio() * Math.max(.8, Math.min(1.4, H / 900));
+  for (const s of Object.values(SC)) { s.cam.aspect = W / FH(); if (panelH || topH) s.cam.setViewOffset(W, FH(), 0, -topH, W, H); else s.cam.clearViewOffset(); s.cam.updateProjectionMatrix(); } if (cur) { const f = cur.frame(); cur.cam.position.copy(f.pos); cur.look.copy(f.look); } }
 addEventListener('resize', resize);
 function go(name, ms = 900) {
   const s = SC[name]; if (!s) return Promise.resolve();
@@ -1756,7 +1770,7 @@ resize(); requestAnimationFrame(loop);
 return {
   go, callout, hurt: () => BD.hurt(), setDrug: d => BD.setDrug(d), setInjury: (w, k) => BD.setInjury(w, k), clear: () => BD.clear(), flash: k => BD.flash(k),
   fire: () => cur && cur.fire ? cur.fire() : Promise.resolve(null), setDose: p => { for (const k in SC) if (SC[k].setDose) SC[k].setDose(p); },
-  setPanel(w) { panelW = w; },
+  setPanel(w, h = 0, top = 0) { if (w === panelW && h === panelH && top === topH) return; panelW = w; panelH = h; topH = top; resize(); },
   get scene() { return cur && cur.name; },
 };
 } catch (e) { console.error('NUMB failed', e); return null; } })();
@@ -1936,19 +1950,19 @@ panel.addEventListener('click', async e => {
 /* the injury picker (top left) */
 const inj = $('inj');
 function drawInj() {
-  inj.innerHTML = `<span class="lbl">WHERE</span><span>${Object.keys(WHERE).map(k => `<button data-where="${k}" class="${S.where === k ? 'on' : ''}" ${S.busy ? 'disabled' : ''}>${k}</button>`).join('')}</span>
-    <span class="lbl">KIND</span><span>${Object.keys(KIND).map(k => `<button data-kind="${k}" class="${S.kind === k ? 'on' : ''}" ${S.busy ? 'disabled' : ''}>${k}</button>`).join('')}</span>`;
+  const sel = (name, obj, v) => `<label><span class="lbl">${name.toUpperCase()}</span><select data-pick="${name}" ${S.busy ? 'disabled' : ''}>${Object.keys(obj).map(k => `<option value="${k}" ${v === k ? 'selected' : ''}>${k}</option>`).join('')}</select></label>`;
+  inj.innerHTML = sel('where', WHERE, S.where) + sel('kind', KIND, S.kind);
 }
-inj.addEventListener('click', e => { const b = e.target.closest('button'); if (!b || b.disabled || S.busy) return; poke();
-  if (b.dataset.where) S.where = b.dataset.where; if (b.dataset.kind) S.kind = b.dataset.kind;
+inj.addEventListener('change', e => { const b = e.target.closest('select'); if (!b || S.busy) return; poke();
+  if (b.dataset.pick === 'where') S.where = b.value; else S.kind = b.value;
   ORG && ORG.setInjury(S.where, S.kind); meter(0); render(); });
-const _render = render; render = function () { _render(); drawInj(); };
+const _render = render; render = function () { _render(); drawInj(); typeof fit === 'function' && fit(); };
 function restart() { S.where = 'foot'; S.kind = 'sharp'; ORG && ORG.setInjury('foot', 'sharp'); S.step = 'start'; S.done.clear(); S.drug = null; S.q = S.q2 = null; S.dose = 0; S.ax = null; if (ORG) { ORG.setDrug('none'); ORG.setDose(0); if (ORG.scene !== 'body') ORG.go('body'); } meter(0); render(); }
 /* two idle minutes and it resets for the next visitor */
 let idle; const poke = () => { clearTimeout(idle); idle = setTimeout(() => { if (S.step !== 'start') restart(); }, 120000); };
 addEventListener('pointerdown', poke);
 
-const fit = () => ORG && ORG.setPanel(innerWidth > 760 ? panel.offsetWidth : 0); addEventListener('resize', fit);
+var fit = () => { if (!ORG) return; const ph = innerWidth > 760 ? 0 : panel.offsetHeight; ORG.setPanel(ph ? 0 : panel.offsetWidth, ph, ph ? Math.round(Math.max(inj.getBoundingClientRect().bottom, $('hud').getBoundingClientRect().bottom) + 8) : 0); }; addEventListener('resize', fit);
 if (!ORG) document.body.classList.add('nogl');
 else { ORG.go('body'); fit(); }
 meter(0); render(); poke();
