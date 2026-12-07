@@ -1748,7 +1748,7 @@ function placeCall() {
 }
 
 /* ---------- loop ---------- */
-function resize() { W = innerWidth; H = innerHeight; LAT.forEach(m => { m.opacity = W < 760 ? .09 : .19; }); R.setSize(W, H, false); comp.setSize(W, H); { const pr = R.getPixelRatio(), k = Math.max(.8, Math.min(1.3, Math.min(W, H) / 900)); U.uRes.value.set(W * pr, H * pr); const ck = cur && cur.cell || 1; U.uCell.value.set(Math.max(3, 6 * k * pr * ck), Math.max(5, 10 * k * pr * ck)); } DOT.uniforms.uPx.value = R.getPixelRatio() * Math.max(.8, Math.min(1.4, H / 900));
+function resize() { W = innerWidth; H = innerHeight; LAT.forEach(m => { m.opacity = W < 760 ? .09 : .19; }); R.setSize(W, H, false); comp.setSize(W, H); { const pr = R.getPixelRatio(), k = Math.max(.8, Math.min(1.3, Math.min(W, H) / 900)); U.uRes.value.set(W * pr, H * pr); const ck = (cur && cur.cell || 1) * (W < 760 ? .68 : 1 / 1.2); U.uCell.value.set(Math.max(3, 6 * k * pr * ck), Math.max(5, 10 * k * pr * ck)); } DOT.uniforms.uPx.value = R.getPixelRatio() * Math.max(.8, Math.min(1.4, H / 900)) * (W < 760 ? .55 : 1);
   for (const s of Object.values(SC)) { s.cam.aspect = W / FH(); if (panelH || topH) s.cam.setViewOffset(W, FH(), 0, -topH, W, H); else s.cam.clearViewOffset(); s.cam.updateProjectionMatrix(); } if (cur) { const f = cur.frame(); cur.cam.position.copy(f.pos); cur.look.copy(f.look); } }
 addEventListener('resize', resize);
 function go(name, ms = 900) {
